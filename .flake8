@@ -1,0 +1,4 @@
+[flake8]
+max-line-length = 79
+exclude = .git,__pycache__,.pytest_cache,build,dist,.venv,venv
+ignore = E203, W503

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DB Data Migrator — High Performance Data Pipeline</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <!-- Header Banner -->
+  <header class="app-header">
+    <div class="header-brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
+        <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+      </svg>
+      <div>
+        <h1 class="brand-title">DB Data Migrator</h1>
+        <p class="brand-subtitle">Memory-Bounded High Throughput Streaming Pipeline</p>
+      </div>
+    </div>
+    <div class="header-status">
+      <span class="badge badge-system" id="system-status">
+        <span class="status-dot"></span> System Ready
+      </span>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="app-container">
+    <!-- Step 1: Database Connections -->
+    <section class="card-grid">
+      <!-- Source Database Card -->
+      <div class="card" id="source-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            Source Database
+          </div>
+          <span class="badge badge-neutral" id="source-badge">Disconnected</span>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group form-group-half">
+              <label for="src-engine">Engine</label>
+              <select id="src-engine" class="form-control">
+                <option value="postgresql">PostgreSQL</option>
+                <option value="sqlserver">Microsoft SQL Server</option>
+                <option value="sqlite">SQLite</option>
+              </select>
+            </div>
+            <div class="form-group form-group-half">
+              <label for="src-database">Database / File</label>
+              <input type="text" id="src-database" class="form-control" placeholder="mydb or /path/file.db" required>
+            </div>
+          </div>
+
+          <div class="form-row src-network-fields">
+            <div class="form-group form-group-half">
+              <label for="src-host">Host</label>
+              <input type="text" id="src-host" class="form-control" placeholder="localhost">
+            </div>
+            <div class="form-group form-group-half">
+              <label for="src-port">Port</label>
+              <input type="number" id="src-port" class="form-control" placeholder="5432">
+            </div>
+          </div>
+
+          <div class="form-row src-network-fields">
+            <div class="form-group form-group-half">
+              <label for="src-username">Username</label>
+              <input type="text" id="src-username" class="form-control" placeholder="postgres" autocomplete="off">
+            </div>
+            <div class="form-group form-group-half">
+              <label for="src-password">Password</label>
+              <input type="password" id="src-password" class="form-control" placeholder="••••••••" autocomplete="new-password">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group form-group-half">
+              <label for="src-schema">Schema (optional)</label>
+              <input type="text" id="src-schema" class="form-control" placeholder="public or dbo">
+            </div>
+            <div class="form-group form-group-half form-group-action">
+              <button type="button" class="btn btn-secondary" id="btn-test-src">
+                <svg class="btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Test Connection
+              </button>
+            </div>
+          </div>
+          <div class="conn-feedback" id="src-feedback"></div>
+        </div>
+      </div>
+
+      <!-- Target Database Card -->
+      <div class="card" id="target-card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Target Database
+          </div>
+          <span class="badge badge-neutral" id="target-badge">Disconnected</span>
+        </div>
+        <div class="card-body">
+          <div class="form-row">
+            <div class="form-group form-group-half">
+              <label for="tgt-engine">Engine</label>
+              <select id="tgt-engine" class="form-control">
+                <option value="postgresql">PostgreSQL</option>
+                <option value="sqlserver">Microsoft SQL Server</option>
+                <option value="sqlite">SQLite</option>
+              </select>
+            </div>
+            <div class="form-group form-group-half">
+              <label for="tgt-database">Database / File</label>
+              <input type="text" id="tgt-database" class="form-control" placeholder="target_db or /path/file.db" required>
+            </div>
+          </div>
+
+          <div class="form-row tgt-network-fields">
+            <div class="form-group form-group-half">
+              <label for="tgt-host">Host</label>
+              <input type="text" id="tgt-host" class="form-control" placeholder="localhost">
+            </div>
+            <div class="form-group form-group-half">
+              <label for="tgt-port">Port</label>
+              <input type="number" id="tgt-port" class="form-control" placeholder="5432">
+            </div>
+          </div>
+
+          <div class="form-row tgt-network-fields">
+            <div class="form-group form-group-half">
+              <label for="tgt-username">Username</label>
+              <input type="text" id="tgt-username" class="form-control" placeholder="postgres" autocomplete="off">
+            </div>
+            <div class="form-group form-group-half">
+              <label for="tgt-password">Password</label>
+              <input type="password" id="tgt-password" class="form-control" placeholder="••••••••" autocomplete="new-password">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group form-group-half">
+              <label for="tgt-schema">Schema (optional)</label>
+              <input type="text" id="tgt-schema" class="form-control" placeholder="public or dbo">
+            </div>
+            <div class="form-group form-group-half form-group-action">
+              <button type="button" class="btn btn-secondary" id="btn-test-tgt">
+                <svg class="btn-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+                Test Connection
+              </button>
+            </div>
+          </div>
+          <div class="conn-feedback" id="tgt-feedback"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 2: Table Selection and Schema Validation -->
+    <section class="card" id="schema-section">
+      <div class="card-header">
+        <div class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="3" y1="9" x2="21" y2="9"></line>
+            <line x1="9" y1="21" x2="9" y2="9"></line>
+          </svg>
+          Schema Compatibility & Type Validation
+        </div>
+        <div class="schema-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-load-tables">
+            Refresh Tables
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-validate-schema" disabled>
+            Validate Compatibility
+          </button>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group form-group-half">
+            <label for="select-src-table">Source Table</label>
+            <select id="select-src-table" class="form-control">
+              <option value="">-- Connect source and select table --</option>
+            </select>
+          </div>
+          <div class="form-group form-group-half">
+            <label for="select-tgt-table">Target Table</label>
+            <select id="select-tgt-table" class="form-control">
+              <option value="">-- Connect target and select table --</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Validation Summary Banner -->
+        <div id="validation-banner" class="validation-banner hidden">
+          <div class="banner-summary" id="banner-summary-text"></div>
+          <div class="banner-counts" id="banner-counts"></div>
+        </div>
+
+        <!-- Schema Diff Table -->
+        <div class="table-responsive">
+          <table class="data-table" id="schema-diff-table">
+            <thead>
+              <tr>
+                <th>Source Column</th>
+                <th>Source Type</th>
+                <th>Status</th>
+                <th>Target Column</th>
+                <th>Target Type</th>
+                <th>Risk / Message</th>
+              </tr>
+            </thead>
+            <tbody id="schema-diff-tbody">
+              <tr>
+                <td colspan="6" class="text-center text-muted">Select source and target tables, then click "Validate Compatibility".</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 3: Migration Configuration -->
+    <section class="card" id="config-section">
+      <div class="card-header">
+        <div class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          Pipeline Controls & Options
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="form-group form-group-third">
+            <label for="cfg-chunk-size">Chunk Size (batch limit)</label>
+            <input type="number" id="cfg-chunk-size" class="form-control" value="10000" min="100" max="100000">
+          </div>
+          <div class="form-group form-group-third">
+            <label for="cfg-date-col">Date Filter Column (optional)</label>
+            <input type="text" id="cfg-date-col" class="form-control" placeholder="created_at">
+          </div>
+          <div class="form-group form-group-third">
+            <label for="cfg-date-from">From Date</label>
+            <input type="date" id="cfg-date-from" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group form-group-third">
+            <label for="cfg-date-to">To Date</label>
+            <input type="date" id="cfg-date-to" class="form-control">
+          </div>
+          <div class="form-group form-group-two-thirds">
+            <label for="cfg-custom-query">Custom Extraction SQL Query (overrides table selection)</label>
+            <input type="text" id="cfg-custom-query" class="form-control" placeholder="SELECT * FROM source_table WHERE status = 'ACTIVE'">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group form-group-half">
+            <label for="cfg-conflict-strategy">Write Strategy & Conflict Resolution</label>
+            <select id="cfg-conflict-strategy" class="form-control">
+              <option value="append" selected>Append Only (Standard INSERT - fails on duplicate keys)</option>
+              <option value="upsert">Upsert (ON CONFLICT DO UPDATE - Insert new, update existing)</option>
+              <option value="ignore">Ignore Duplicates (ON CONFLICT DO NOTHING - Insert new, skip existing)</option>
+            </select>
+          </div>
+          <div class="form-group form-group-half">
+            <label for="cfg-conflict-column">Primary / Conflict Key Column (Optional)</label>
+            <select id="cfg-conflict-column" class="form-control">
+              <option value="">-- Auto-detect from Target Primary Key --</option>
+            </select>
+            <small class="text-muted" style="display:block; margin-top:4px;">
+              Target column identifying unique records for Upsert / Ignore.
+            </small>
+          </div>
+        </div>
+
+        <div class="form-row options-row">
+          <label class="checkbox-label">
+            <input type="checkbox" id="cfg-truncate">
+            <span>Truncate target table before migration</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="cfg-stop-on-error" checked>
+            <span>Stop on error (halt on schema incompatibility or chunk failure)</span>
+          </label>
+        </div>
+
+        <div class="migration-actions">
+          <button type="button" class="btn btn-success btn-lg" id="btn-start-migration">
+            <svg class="btn-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Start Migration
+          </button>
+          <button type="button" class="btn btn-danger btn-lg" id="btn-cancel-migration" disabled>
+            <svg class="btn-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            </svg>
+            Cancel Migration
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 4: Real-time Telemetry Dashboard -->
+    <section class="card" id="telemetry-section">
+      <div class="card-header">
+        <div class="card-title">
+          <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+            <activity x1="22" y1="12" x2="2" y2="12"></activity>
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+          </svg>
+          Live Telemetry & Pipeline Monitor
+        </div>
+        <div class="telemetry-badge-wrapper">
+          <span class="badge badge-neutral" id="migration-status-badge">IDLE</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <!-- Progress Bar -->
+        <div class="progress-container">
+          <div class="progress-bar-track">
+            <div class="progress-bar-fill" id="progress-fill" style="width: 0%;"></div>
+          </div>
+          <div class="progress-info">
+            <span id="progress-percentage">0.0%</span>
+            <span id="progress-ratio">0 / 0 rows</span>
+          </div>
+        </div>
+
+        <!-- Metric Stat Cards -->
+        <div class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Throughput</div>
+            <div class="metric-value" id="metric-speed">0 <span class="metric-unit">rows/sec</span></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Migrated Rows</div>
+            <div class="metric-value" id="metric-migrated">0</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Elapsed Time</div>
+            <div class="metric-value" id="metric-elapsed">00:00</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Estimated Remaining</div>
+            <div class="metric-value" id="metric-eta">--:--</div>
+          </div>
+        </div>
+
+        <!-- Live Terminal Log -->
+        <div class="terminal-container">
+          <div class="terminal-header">
+            <span>Terminal Output</span>
+            <div class="terminal-controls">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="terminal-autoscroll" checked> Auto-scroll
+              </label>
+              <button type="button" class="btn-terminal-clear" id="btn-clear-logs">Clear</button>
+            </div>
+          </div>
+          <div class="terminal-body" id="terminal-log-output">
+            <div class="log-entry log-info">
+              <span class="log-time">[--:--:--]</span> System ready for migration task.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <p>DB Data Migrator &bull; High Reliability SOLID Database Migration Platform &bull; Zero Persistence Architecture</p>
+  </footer>
+
+  <!-- Modular Scripts -->
+  <script src="/static/js/schema_diff.js"></script>
+  <script src="/static/js/monitor.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
