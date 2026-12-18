@@ -371,7 +371,7 @@ def test_loader_upsert_deduplicates_in_chunk(
     sqlite_target_engine: Engine,
     sample_target_table: Any,
 ):
-    """BatchDataLoader should deduplicate rows with same conflict key in a chunk."""
+    """Deduplicate rows with the same conflict key inside a chunk."""
     loader = BatchDataLoader(
         engine=sqlite_target_engine,
         target_table_name="sample_target",
